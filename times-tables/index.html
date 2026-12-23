@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Times tables notebook</title>
+<meta name="claude:search" content="A multiplication game for children with ten levels, one per times table from 1 to 10. The player picks the right answer out of four for each question while a square-paper grid shows the multiplication as a coloured rectangle. Finishing a table earns up to three stars and opens the next one. A progress chart of all 100 multiplications shows which are done and how often each was answered right or wrong. Looks like a school maths notebook, in Spanish or English. Also called tablas de multiplicar, times tables practice, multiplication quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* Plan: a squared school maths notebook. Blue-ink type on grid paper, a red margin line,
+   one highlighter colour per table. Left-aligned to the margin; the boldness is the coloured rectangle. */
+:root{
+  color-scheme:light;
+  --paper:#f6f8f4; --rule:#d3e1ec; --ink:#1b2f7a; --ink-soft:#5a6a9c; --margin:#e2555a;
+  --good:#1f9d61; --bad:#d9434a; --card:#ffffff;
+  --l1:#ffd84d; --l2:#ffb057; --l3:#ff8f8f; --l4:#f99bc0; --l5:#c3adff;
+  --l6:#8fbcff; --l7:#6fd6e6; --l8:#63dfb9; --l9:#9bea9f; --l10:#cdee7c;
+  --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper) linear-gradient(var(--rule) 1px,transparent 1px) 0 0/24px 24px;
+  background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);
+  background-size:24px 24px;color:var(--ink);font:400 1.0625rem/1.45 var(--body)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--margin);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="lock" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></symbol>
+</svg>
+
+<style>
+.app{position:relative;max-width:760px;min-height:100%;margin:0 auto;padding:16px 16px 40px 38px;display:flex;flex-direction:column;gap:20px}
+.app::before{content:"";position:absolute;left:20px;top:0;bottom:0;width:2px;background:var(--margin);opacity:.75}
+.bar{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.chip{background:var(--card);border:2px solid var(--ink);border-radius:999px;padding:4px 14px;font-weight:700;font-size:.9rem}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff}
+.seg{display:flex;gap:4px}
+</style>
+<div class="app">
+  <div class="bar">
+    <a class="chip" href="../index.html" style="margin-right:auto;color:inherit;text-decoration:none">← Juegos</a>
+    <div class="seg" role="group" aria-label="Idioma / Language">
+      <button class="chip" id="langEs" type="button" aria-pressed="true">ES</button>
+      <button class="chip" id="langEn" type="button" aria-pressed="false">EN</button>
+    </div>
+    <button class="chip" id="soundBtn" type="button" aria-pressed="true">Sonido: sí</button>
+  </div>
+
+  <style>
+  h1{font:800 clamp(2.1rem,8vw,3.4rem)/1.05 var(--display);margin:0;text-wrap:balance}
+  h1 span{background:linear-gradient(transparent 58%,var(--l1) 58%);padding:0 .12em}
+  .lead{margin:6px 0 0;max-width:42ch;color:var(--ink-soft)}
+  .total{font-weight:700;font-variant-numeric:tabular-nums}
+  .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:8px}
+  @media (max-width:560px){.tiles{grid-template-columns:repeat(2,1fr)}}
+  .tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px 10px;background:var(--card);
+    border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 var(--ink);text-align:left;transition:transform .08s,box-shadow .08s}
+  .tile:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+  .tile-k{font-size:.8rem;font-weight:700;color:var(--ink-soft)}
+  .tile-n{font:800 2.4rem/1 var(--display);background:linear-gradient(transparent 50%,var(--c) 50%);padding:0 .15em 0 .05em}
+  .stars{letter-spacing:2px;font-size:1.15rem;color:#c9d0e0}
+  .stars b{color:#f2a900;font-weight:400}
+  .tile svg{position:absolute;right:10px;top:10px;width:20px;height:20px;display:none;color:var(--ink-soft)}
+  .tile:disabled{cursor:not-allowed;border-style:dashed;border-color:var(--ink-soft);box-shadow:none;background:transparent;color:var(--ink-soft)}
+  .tile:disabled .tile-n{background:none}
+  .tile:disabled svg{display:block}
+  </style>
+  <main id="home">
+    <h1><span id="hTitle">Las tablas de multiplicar</span></h1>
+    <p class="lead" id="hLead">Elige una tabla. Acierta las 10 preguntas para abrir la siguiente.</p>
+    <p class="total" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span><span id="totalStars">0</span> / 30 <span style="color:#f2a900">★</span></span><button class="chip" id="progBtn" type="button">Ver progreso</button></p>
+    <div class="tiles" id="tiles">
+      <button class="tile" type="button" data-level="1" style="--c:var(--l1)"><span class="tile-k">Nivel 1</span><span class="tile-n">×1</span><span class="stars" aria-hidden="true">★★★</span><svg><use href="#lock"/></svg></button>
+      <button class="tile" type="button" data-level="10" style="--c:var(--l10)" disabled><span class="tile-k">Nivel 2</span><span class="tile-n">×10</span><span class="stars" aria-hidden="true">★★★</span><svg><use href="#lock"/></svg></button>
+      <button class="tile" type="button" data-level="2" style="--c:var(--l2)" disabled><span class="tile-k">Nivel 3</span><span class="tile-n">×2</span><span class="stars" aria-hidden="true">★★★</span><svg><use href="#lock"/></svg></button>
+      <button class="tile" type="button" data-level="5" style="--c:var(--l5)" disabled><span class="tile-k">Nivel 4</span><span class="tile-n">×5</span><span class="stars" aria-hidden="true">★★★</span><svg><use href="#lock"/></svg></button>
+      <button class="tile" type="button" data-level="3" style="--c:var(--l3)" disabled><span class="tile-k">Nivel 5</span><span class="tile-n">×3</span><span class="stars" aria-hidden="true">★★★</span><svg><use href="#lock"/></svg></button>
+      <button class="tile" type="button" data-level="4" style="--c:var(--l4)" disabled><span class="tile-k">Nivel 6</span><span class="tile-n">×4</span><span class="stars" aria-hidden="true">★★★</span><svg><use href="#lock"/></svg></button>
+      <button class="tile" type="button" data-level="6" style="--c:var(--l6)" disabled><span class="tile-k">Nivel 7</span><span class="tile-n">×6</span><span class="stars" aria-hidden="true">★★★</span><svg><use href="#lock"/></svg></button>
+      <button class="tile" type="button" data-level="9" style="--c:var(--l9)" disabled><span class="tile-k">Nivel 8</span><span class="tile-n">×9</span><span class="stars" aria-hidden="true">★★★</span><svg><use href="#lock"/></svg></button>
+      <button class="tile" type="button" data-level="7" style="--c:var(--l7)" disabled><span class="tile-k">Nivel 9</span><span class="tile-n">×7</span><span class="stars" aria-hidden="true">★★★</span><svg><use href="#lock"/></svg></button>
+      <button class="tile" type="button" data-level="8" style="--c:var(--l8)" disabled><span class="tile-k">Nivel 10</span><span class="tile-n">×8</span><span class="stars" aria-hidden="true">★★★</span><svg><use href="#lock"/></svg></button>
+    </div>
+  </main>
+
+  <style>
+  .phead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .phead h2{font:800 1.5rem/1 var(--display);margin:0;flex:1}
+  .count{font-weight:700;font-variant-numeric:tabular-nums}
+  .steps{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:10px}
+  .steps i{height:10px;border-radius:5px;background:var(--card);border:2px solid var(--ink)}
+  .steps i.on{background:var(--c)}
+  .stage{display:grid;gap:18px;margin-top:18px}
+  @media (min-width:680px){.stage{grid-template-columns:auto 1fr;align-items:start;gap:32px}}
+  .board{display:grid;grid-template-columns:repeat(10,1fr);gap:1px;width:min(64vw,270px);aspect-ratio:1;background:var(--ink-soft);border:2.5px solid var(--ink);border-radius:6px;overflow:hidden}
+  .board i{background:var(--card)}
+  .board i.on{background:var(--c)}
+  .side{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .eq{font:800 clamp(3rem,15vw,5.2rem)/1 var(--display);margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .eq .p{display:inline-block;min-width:1.2em;padding:0 .12em;border-bottom:5px solid var(--ink);text-align:center}
+  .eq .p.shown{border-bottom-color:transparent;background:var(--c);border-radius:10px;animation:pop .25s ease-out}
+  @keyframes pop{from{transform:scale(.7)}to{transform:scale(1)}}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:380px}
+  .opt{min-height:68px;font:800 2rem/1 var(--display);font-variant-numeric:tabular-nums;background:var(--card);border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+  .opt:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+  .opt:disabled{cursor:default;opacity:.45;box-shadow:none}
+  .opt.good{background:var(--good);color:#fff;opacity:1}
+  .opt.bad{background:var(--bad);color:#fff;opacity:1}
+  .say{min-height:3em;margin:0;font-weight:700;max-width:34ch}
+  .say.good{color:var(--good)} .say.bad{color:var(--bad)}
+  .btn{align-self:flex-start;background:var(--ink);color:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:10px 22px;font:800 1.2rem/1.2 var(--display)}
+  .btn.ghost{background:var(--card);color:var(--ink)}
+  </style>
+  <main id="play" hidden>
+    <div class="phead">
+      <button class="chip" id="backBtn" type="button">← Tablas</button>
+      <h2 id="pTitle">Tabla del 1</h2>
+      <span class="count" id="pCount">0 / 10</span>
+    </div>
+    <div class="steps" id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="stage">
+      <div class="board" id="board" aria-hidden="true"></div>
+      <div class="side">
+        <p class="eq" id="eq"><span id="eqA">1</span> × <span id="eqB">1</span> = <span class="p" id="eqP">?</span></p>
+        <div class="opts" id="opts">
+          <button class="opt" type="button"></button><button class="opt" type="button"></button>
+          <button class="opt" type="button"></button><button class="opt" type="button"></button>
+        </div>
+        <p class="say" id="say" aria-live="polite"></p>
+        <button class="btn" id="nextBtn" type="button" hidden>Siguiente</button>
+      </div>
+    </div>
+  </main>
+
+  <style>
+  .big{font-size:clamp(3.2rem,16vw,5rem);line-height:1;letter-spacing:6px;color:#c9d0e0;margin:0}
+  .big b{color:#f2a900;font-weight:400}
+  #result h2{font:800 clamp(1.8rem,7vw,2.6rem)/1.1 var(--display);margin:8px 0 0;text-wrap:balance}
+  #result h2 span{background:linear-gradient(transparent 58%,var(--c) 58%);padding:0 .12em}
+  .review{list-style:none;margin:16px 0;padding:14px 18px;columns:2;column-gap:28px;max-width:360px;background:var(--card);border:2.5px solid var(--ink);border-radius:14px;font:700 1.15rem/1.7 var(--body);font-variant-numeric:tabular-nums}
+  .acts{display:flex;gap:12px;flex-wrap:wrap}
+  </style>
+  <main id="result" hidden>
+    <p class="big" id="rStars" aria-hidden="true">★★★</p>
+    <h2><span id="rTitle"></span></h2>
+    <p class="say" id="rNote" style="min-height:0;margin-top:8px"></p>
+    <ol class="review" id="review"></ol>
+    <div class="acts">
+      <button class="btn" id="rNext" type="button">Siguiente tabla</button>
+      <button class="btn ghost" id="rAgain" type="button">Repetir</button>
+      <button class="btn ghost" id="rHome" type="button">Todas las tablas</button>
+    </div>
+  </main>
+
+  <style>
+  .pgrid{display:grid;grid-template-columns:repeat(11,1fr);gap:2px;width:min(100%,640px);margin-top:16px}
+  .pgrid>*{aspect-ratio:1;display:flex;align-items:center;justify-content:center;padding:0;border-radius:4px;font:700 clamp(.56rem,2.3vw,.9rem)/1 var(--body);font-variant-numeric:tabular-nums}
+  .ph{color:var(--ink-soft)}
+  .ph.done{background:var(--c);color:var(--ink)}
+  .pc{position:relative;flex-direction:column;gap:2px;overflow:hidden;background:var(--card);border:1.5px solid var(--ink-soft)}
+  .pc .r{color:#14713f} .pc .r:nth-last-child(2){margin-bottom:4px} .pc .w{color:#a8262d;margin-bottom:4px}
+  .pc b{position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--good) var(--g),var(--bad) var(--g))}
+  .pc.ok{background:#dff3e7;border-color:var(--good)}
+  .pc.twin{background:repeating-linear-gradient(45deg,#d3f0df 0 4px,#fff 4px 8px);border-color:var(--good)}
+  .pc.miss{background:#fde4e5;border-color:var(--bad)}
+  .pc[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:1px}
+  .legend{display:flex;gap:6px 16px;flex-wrap:wrap;margin:14px 0 0;padding:0;list-style:none;font-size:.9rem}
+  .legend li{display:flex;align-items:center;gap:6px}
+  .legend i{width:18px;height:18px;border-radius:4px;flex:none}
+  .detail{margin-top:14px;padding:14px 18px;max-width:640px;background:var(--card);border:2.5px solid var(--ink);border-radius:14px}
+  .detail h3{font:800 1.8rem/1 var(--display);margin:0 0 6px;font-variant-numeric:tabular-nums}
+  .detail p{margin:2px 0;font-variant-numeric:tabular-nums}
+  </style>
+  <main id="progress" hidden>
+    <div class="phead">
+      <button class="chip" id="pgBack" type="button">← Tablas</button>
+      <h2 id="pgTitle">Progreso</h2>
+      <span class="count" id="pgCount">0 / 100</span>
+    </div>
+    <div class="pgrid" id="pgrid"></div>
+    <ul class="legend">
+      <li><i class="pc ok"></i><span id="lgOk">Hecha</span></li>
+      <li><i class="pc twin"></i><span id="lgTwin">Hecha por su pareja</span></li>
+      <li><i class="pc miss"></i><span id="lgMiss">Fallada, aún sin acertar</span></li>
+      <li><i class="pc"></i><span id="lgNone">Sin hacer</span></li>
+    </ul>
+    <div class="detail" id="detail" aria-live="polite"></div>
+  </main>
+</div>
+
+<script>
+const T = {
+  es: {
+    title: 'Las tablas de multiplicar',
+    lead: 'Elige una tabla. Acierta las 10 preguntas para abrir la siguiente.',
+    level: n => 'Nivel ' + n, table: n => 'Tabla del ' + n, back: '← Tablas', next: 'Siguiente',
+    good: ['¡Muy bien!', '¡Eso es!', '¡Genial!', '¡Correcto!'],
+    bad: (a, b, p) => 'Casi. ' + a + ' × ' + b + ' = ' + p + '. Te la pregunto otra vez luego.',
+    done: n => '¡Tabla del ' + n + ' completada!', allDone: '¡Te sabes todas las tablas!',
+    miss: k => k === 0 ? 'Sin fallos.' : k === 1 ? '1 fallo.' : k + ' fallos.',
+    nextTable: 'Siguiente tabla', again: 'Repetir', home: 'Todas las tablas',
+    sound: on => 'Sonido: ' + (on ? 'sí' : 'no'),
+    seeProg: 'Ver progreso', prog: 'Progreso', lgOk: 'Hecha', lgTwin: 'Hecha por su pareja (2 × 3 = 3 × 2)',
+    lgMiss: 'Fallada, aún sin acertar', lgNone: 'Sin hacer',
+    hint: 'Cada casilla muestra los aciertos (✓) y los fallos (✗); la barra de abajo es la proporción. Toca una para verla junto a su pareja.',
+    overall: (r, n, pc) => 'Aciertos en total: ' + pc + ' % (' + r + ' de ' + n + ' respuestas).',
+    counts: (r, w) => 'Bien: ' + r + ' · Mal: ' + w,
+    stOk: 'Hecha.', stTwin: (a, b) => 'Hecha gracias a ' + a + ' × ' + b + '.', stNo: 'Todavía sin acertar.'
+  },
+  en: {
+    title: 'Times tables',
+    lead: 'Pick a table. Get all 10 questions right to open the next one.',
+    level: n => 'Level ' + n, table: n => n + ' times table', back: '← Tables', next: 'Next',
+    good: ['Well done!', 'That\'s it!', 'Great!', 'Correct!'],
+    bad: (a, b, p) => 'Almost. ' + a + ' × ' + b + ' = ' + p + '. I\'ll ask you this one again later.',
+    done: n => n + ' times table done!', allDone: 'You know all your times tables!',
+    miss: k => k === 0 ? 'No mistakes.' : k === 1 ? '1 mistake.' : k + ' mistakes.',
+    nextTable: 'Next table', again: 'Play again', home: 'All tables',
+    sound: on => 'Sound: ' + (on ? 'on' : 'off'),
+    seeProg: 'See progress', prog: 'Progress', lgOk: 'Done', lgTwin: 'Done through its pair (2 × 3 = 3 × 2)',
+    lgMiss: 'Missed, not right yet', lgNone: 'Not tried',
+    hint: 'Each square shows right (✓) and wrong (✗) answers; the bar underneath is the proportion. Tap one to see it next to its pair.',
+    overall: (r, n, pc) => 'Right overall: ' + pc + '% (' + r + ' of ' + n + ' answers).',
+    counts: (r, w) => 'Right: ' + r + ' · Wrong: ' + w,
+    stOk: 'Done.', stTwin: (a, b) => 'Done thanks to ' + a + ' × ' + b + '.', stNo: 'Not right yet.'
+  }
+};
+const KEY = 'times-tables-notebook-v1';
+const $ = id => document.getElementById(id);
+const save = { stars: {}, facts: {}, lang: null, sound: true };
+try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+if (!save.stars || typeof save.stars !== 'object') save.stars = {};
+if (!save.facts || typeof save.facts !== 'object') save.facts = {};
+if (save.lang !== 'es' && save.lang !== 'en') save.lang = /^en/i.test(navigator.language || '') ? 'en' : 'es';
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+
+// Everything the game needs to redraw itself; plain JSON so it survives a page update.
+let state = { screen: 'home', level: 1, queue: [], cur: 1, options: [], picked: null, done: 0, mistakes: 0, lastStars: 0, praise: 0, sel: null };
+let timer = null;
+
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const starsOf = n => save.stars[n] | 0;
+// Level k plays the table ORDER[k - 1]. Stars stay stored under the table number.
+const ORDER = [1, 10, 2, 5, 3, 4, 6, 9, 7, 8];
+const posOf = n => ORDER.indexOf(n);
+const nextOf = n => ORDER[posOf(n) + 1] || 0;
+const unlocked = n => posOf(n) === 0 || starsOf(n) > 0 || starsOf(ORDER[posOf(n) - 1]) > 0;
+// Right and wrong counts for one multiplication, exactly as it was asked (2 × 3 is kept apart from 3 × 2).
+const fact = (a, b) => { const f = save.facts[a + 'x' + b] || {}; return { r: f.r | 0, w: f.w | 0 }; };
+function record(a, b, right) { const f = fact(a, b); right ? f.r++ : f.w++; save.facts[a + 'x' + b] = f; persist(); }
+// ok: answered right itself. twin: only its mirror was answered right. miss: tried, never right. '': untouched.
+function status(a, b) { const f = fact(a, b), m = fact(b, a); return f.r ? 'ok' : m.r ? 'twin' : (f.w || m.w) ? 'miss' : ''; }
+const starHtml = k => '<b>' + '★'.repeat(k) + '</b>' + '★'.repeat(3 - k);
+
+function makeOptions(a, b) {
+  const p = a * b, c = new Set();
+  [a * (b + 1), a * (b - 1), a * (b + 2), a * (b - 2), (a + 1) * b, (a - 1) * b, p + 1, p - 1, p + 2, p + 10, p - 10]
+    .forEach(v => { if (v > 0 && v !== p) c.add(v); });
+  return shuffle([p, ...shuffle([...c]).slice(0, 3)]);
+}
+
+let ac = null;
+function tone(notes) {
+  if (!save.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    let t = ac.currentTime;
+    notes.forEach(([f, d]) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02); t += d * 0.8;
+    });
+  } catch (e) {}
+}
+
+function startLevel(n) {
+  Object.assign(state, { screen: 'play', level: n, queue: shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), done: 0, mistakes: 0 });
+  nextQuestion();
+}
+function nextQuestion() {
+  clearTimeout(timer);
+  if (!state.queue.length) return finish();
+  state.cur = state.queue.shift();
+  state.options = makeOptions(state.level, state.cur);
+  state.picked = null;
+  render();
+}
+function pick(v) {
+  if (state.screen !== 'play' || state.picked !== null) return;
+  state.picked = v;
+  record(state.level, state.cur, v === state.level * state.cur);
+  if (v === state.level * state.cur) {
+    state.done++; state.praise = Math.floor(Math.random() * 4);
+    tone([[660, 0.12], [880, 0.2]]);
+    timer = setTimeout(nextQuestion, 1100);
+  } else {
+    state.mistakes++; state.queue.push(state.cur);
+    tone([[196, 0.3]]);
+  }
+  render();
+  $('nextBtn').focus();
+}
+function finish() {
+  const s = state.mistakes === 0 ? 3 : state.mistakes <= 2 ? 2 : 1;
+  state.lastStars = s; state.screen = 'result';
+  if (s > starsOf(state.level)) { save.stars[state.level] = s; persist(); }
+  tone([[523, 0.14], [659, 0.14], [784, 0.14], [1047, 0.35]]);
+  render();
+}
+function goHome() { clearTimeout(timer); state.screen = 'home'; render(); }
+
+function render() {
+  const t = T[save.lang], a = state.level, b = state.cur, p = a * b;
+  document.documentElement.lang = save.lang;
+  $('langEs').setAttribute('aria-pressed', save.lang === 'es'); $('langEn').setAttribute('aria-pressed', save.lang === 'en');
+  $('soundBtn').textContent = t.sound(save.sound); $('soundBtn').setAttribute('aria-pressed', !!save.sound);
+  ['home', 'play', 'result', 'progress'].forEach(s => { $(s).hidden = state.screen !== s; });
+
+  if (state.screen === 'home') {
+    $('hTitle').textContent = t.title; $('hLead').textContent = t.lead;
+    let total = 0;
+    document.querySelectorAll('.tile').forEach(el => {
+      const n = +el.dataset.level; total += starsOf(n);
+      el.disabled = !unlocked(n);
+      el.querySelector('.tile-k').textContent = t.level(posOf(n) + 1);
+      el.querySelector('.stars').innerHTML = starHtml(starsOf(n));
+      el.setAttribute('aria-label', t.table(n) + ', ' + starsOf(n) + ' / 3');
+    });
+    $('totalStars').textContent = total; $('progBtn').textContent = t.seeProg;
+  }
+
+  if (state.screen === 'progress') {
+    let done = 0, allR = 0, allW = 0;
+    const sel = Array.isArray(state.sel) ? state.sel : null;
+    $('pgBack').textContent = t.back; $('pgTitle').textContent = t.prog;
+    ['lgOk', 'lgTwin', 'lgMiss', 'lgNone'].forEach(k => { $(k).textContent = t[k]; });
+    document.querySelectorAll('#pgrid .ph[data-level]').forEach(el => el.classList.toggle('done', starsOf(+el.dataset.level) > 0));
+    document.querySelectorAll('#pgrid .pc').forEach(el => {
+      const x = +el.dataset.a, y = +el.dataset.b, st = status(x, y), ok = st === 'ok' || st === 'twin';
+      if (ok) done++;
+      el.className = 'pc' + (st ? ' ' + st : '');
+      const f = fact(x, y), n = f.r + f.w; allR += f.r; allW += f.w;
+      el.innerHTML = n ? '<span class="r">✓' + f.r + '</span>' + (f.w ? '<span class="w">✗' + f.w + '</span>' : '') + '<b style="--g:' + Math.round(100 * f.r / n) + '%"></b>' : '';
+      el.setAttribute('aria-pressed', !!sel && sel[0] === x && sel[1] === y);
+      el.setAttribute('aria-label', x + ' × ' + y + ': ' + t.counts(f.r, f.w));
+    });
+    $('pgCount').textContent = done + ' / 100';
+    if (!sel) $('detail').innerHTML = (allR + allW ? '<p><b>' + t.overall(allR, allR + allW, Math.round(100 * allR / (allR + allW))) + '</b></p>' : '') + '<p>' + t.hint + '</p>';
+    else {
+      const [x, y] = sel, f = fact(x, y), m = fact(y, x), st = status(x, y);
+      $('detail').innerHTML = '<h3>' + x + ' × ' + y + ' = ' + x * y + '</h3>'
+        + '<p><b>' + (st === 'ok' ? t.stOk : st === 'twin' ? t.stTwin(y, x) : t.stNo) + '</b></p>'
+        + '<p>' + x + ' × ' + y + ' — ' + t.counts(f.r, f.w) + '</p>'
+        + (x !== y ? '<p>' + y + ' × ' + x + ' — ' + t.counts(m.r, m.w) + '</p>' : '');
+    }
+  }
+
+  if (state.screen === 'play') {
+    const answered = state.picked !== null, right = state.picked === p;
+    $('play').style.setProperty('--c', 'var(--l' + a + ')');
+    $('backBtn').textContent = t.back; $('pTitle').textContent = t.table(a); $('pCount').textContent = state.done + ' / 10';
+    [...$('steps').children].forEach((el, i) => el.classList.toggle('on', i < state.done));
+    [...$('board').children].forEach((el, i) => el.classList.toggle('on', Math.floor(i / 10) < a && i % 10 < b));
+    $('eqA').textContent = a; $('eqB').textContent = b;
+    $('eqP').textContent = answered ? p : '?'; $('eqP').classList.toggle('shown', answered);
+    [...$('opts').children].forEach((el, i) => {
+      const v = state.options[i];
+      el.textContent = v; el.disabled = answered;
+      el.classList.toggle('good', answered && v === p);
+      el.classList.toggle('bad', answered && v === state.picked && !right);
+    });
+    $('say').className = 'say' + (answered ? (right ? ' good' : ' bad') : '');
+    $('say').textContent = !answered ? '' : right ? t.good[state.praise] : t.bad(a, b, p);
+    $('nextBtn').textContent = t.next; $('nextBtn').hidden = !answered;
+  }
+
+  if (state.screen === 'result') {
+    const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].every(n => starsOf(n) > 0);
+    $('result').style.setProperty('--c', 'var(--l' + a + ')');
+    $('rStars').innerHTML = starHtml(state.lastStars);
+    $('rTitle').textContent = !nextOf(a) && all ? t.allDone : t.done(a);
+    $('rNote').textContent = t.miss(state.mistakes);
+    $('review').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<li>' + a + ' × ' + n + ' = ' + a * n + '</li>').join('');
+    $('rNext').textContent = t.nextTable + ' (×' + nextOf(a) + ')'; $('rNext').hidden = !nextOf(a);
+    $('rAgain').textContent = t.again; $('rHome').textContent = t.home;
+  }
+}
+
+$('board').innerHTML = '<i></i>'.repeat(100);
+{
+  let h = '<span class="ph">×</span>';
+  for (let y = 1; y <= 10; y++) h += '<span class="ph">' + y + '</span>';
+  for (let x = 1; x <= 10; x++) {
+    h += '<span class="ph" data-level="' + x + '" style="--c:var(--l' + x + ')">' + x + '</span>';
+    for (let y = 1; y <= 10; y++) h += '<button class="pc" type="button" data-a="' + x + '" data-b="' + y + '"></button>';
+  }
+  $('pgrid').innerHTML = h;
+}
+$('pgrid').addEventListener('click', e => { const el = e.target.closest('.pc'); if (el) { state.sel = [+el.dataset.a, +el.dataset.b]; render(); } });
+$('progBtn').addEventListener('click', () => { state.screen = 'progress'; render(); });
+$('pgBack').addEventListener('click', goHome);
+$('tiles').addEventListener('click', e => { const el = e.target.closest('.tile'); if (el && !el.disabled) startLevel(+el.dataset.level); });
+[...$('opts').children].forEach((el, i) => el.addEventListener('click', () => pick(state.options[i])));
+$('nextBtn').addEventListener('click', nextQuestion);
+$('backBtn').addEventListener('click', goHome);
+$('rHome').addEventListener('click', goHome);
+$('rAgain').addEventListener('click', () => startLevel(state.level));
+$('rNext').addEventListener('click', () => { if (nextOf(state.level)) startLevel(nextOf(state.level)); });
+$('langEs').addEventListener('click', () => { save.lang = 'es'; persist(); render(); });
+$('langEn').addEventListener('click', () => { save.lang = 'en'; persist(); render(); });
+$('soundBtn').addEventListener('click', () => { save.sound = !save.sound; persist(); render(); if (save.sound) tone([[660, 0.12]]); });
+addEventListener('keydown', e => {
+  if (state.screen !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (state.picked === null && e.key >= '1' && e.key <= '4') pick(state.options[+e.key - 1]);
+});
+
+function start(d) {
+  if (d && d.screen && Array.isArray(d.queue) && Array.isArray(d.options)) state = Object.assign(state, d);
+  render();
+}
+window.claude?.hot?.snapshot(() => state);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

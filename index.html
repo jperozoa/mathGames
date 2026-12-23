@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juegos de mates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/notebook.css">
+</head>
+<body>
+<div class="app">
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Idioma / Language">
+      <button class="chip" id="langEs" type="button" aria-pressed="true">ES</button>
+      <button class="chip" id="langEn" type="button" aria-pressed="false">EN</button>
+    </div>
+  </div>
+  <main>
+    <h1><span id="title">Juegos de mates</span></h1>
+    <p class="lead" id="lead">Elige un juego.</p>
+    <div class="games" style="margin-top:20px">
+      <a class="game" href="sumas/index.html" style="--c:var(--l1)"><span class="sym">+</span><span class="name" id="n1">Sumas</span><span class="what" id="w1">10 niveles, de 6 + 2 a 38 + 47</span></a>
+      <a class="game" href="restas/index.html" style="--c:var(--l7)"><span class="sym">−</span><span class="name" id="n2">Restas</span><span class="what" id="w2">10 niveles, de 7 − 2 a 52 − 27</span></a>
+      <a class="game" href="times-tables/index.html" style="--c:var(--l4)"><span class="sym">×</span><span class="name" id="n3">Tablas de multiplicar</span><span class="what" id="w3">10 niveles, una tabla en cada uno</span></a>
+    </div>
+  </main>
+</div>
+<script>
+const T = {
+  es: { title: 'Juegos de mates', lead: 'Elige un juego.', n1: 'Sumas', w1: '10 niveles, de 6 + 2 a 38 + 47', n2: 'Restas', w2: '10 niveles, de 7 − 2 a 52 − 27', n3: 'Tablas de multiplicar', w3: '10 niveles, una tabla en cada uno' },
+  en: { title: 'Maths games', lead: 'Pick a game.', n1: 'Addition', w1: '10 levels, from 6 + 2 to 38 + 47', n2: 'Subtraction', w2: '10 levels, from 7 − 2 to 52 − 27', n3: 'Times tables', w3: '10 levels, one table in each' }
+};
+const PREFS = 'mathgames-prefs-v1';
+let prefs = {};
+try { prefs = JSON.parse(localStorage.getItem(PREFS) || '{}') || {}; } catch (e) {}
+if (prefs.lang !== 'es' && prefs.lang !== 'en') prefs.lang = /^en/i.test(navigator.language || '') ? 'en' : 'es';
+function render() {
+  const t = T[prefs.lang];
+  document.documentElement.lang = prefs.lang; document.title = t.title;
+  Object.keys(t).forEach(k => { document.getElementById(k).textContent = t[k]; });
+  document.getElementById('langEs').setAttribute('aria-pressed', prefs.lang === 'es');
+  document.getElementById('langEn').setAttribute('aria-pressed', prefs.lang === 'en');
+}
+function setLang(l) { prefs.lang = l; try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) {} render(); }
+document.getElementById('langEs').addEventListener('click', () => setLang('es'));
+document.getElementById('langEn').addEventListener('click', () => setLang('en'));
+render();
+</script>
+</body>
+</html>
